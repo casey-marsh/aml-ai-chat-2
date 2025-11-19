@@ -1,0 +1,53 @@
+~/workspace$ git push https://${GITHUB_TOKEN}@github.com/casey-marsh/aml-ai-chat.git main --force
+Enumerating objects: 123, done.
+Counting objects: 100% (123/123), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (103/103), done.
+Writing objects: 100% (123/123), 550.80 KiB | 25.04 MiB/s, done.
+Total 123 (delta 50), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (50/50), done.
+remote: fatal: did not receive expected object efd4c6703f550977631bc6f48be701a55ec63ef2
+error: remote unpack failed: index-pack failed
+To https://github.com/casey-marsh/aml-ai-chat.git
+ ! [remote rejected] main -> main (failed)
+error: failed to push some refs to 'https://github.com/casey-marsh/aml-ai-chat.git'
+~/workspace$ echo "# aml-ai-chat" >> README.md
+git init
+git add README.md
+git commit -m "first commit"
+git branch -M main
+git remote add origin https://github.com/casey-marsh/aml-ai-chat.git
+git push -u origin main
+Reinitialized existing Git repository in /home/runner/workspace/.git/
+error: Unable to create '/home/runner/workspace/.git/packed-refs.lock': File exists.
+
+Another git process seems to be running in this repository, e.g.
+an editor opened by 'git commit'. Please make sure all processes
+are terminated then try again. If it still fails, a git process
+may have crashed in this repository earlier:
+remove the file manually to continue.
+[main 1561bc7] first commit
+ 1 file changed, 1 insertion(+)
+error: Unable to create '/home/runner/workspace/.git/packed-refs.lock': File exists.
+
+Another git process seems to be running in this repository, e.g.
+an editor opened by 'git commit'. Please make sure all processes
+are terminated then try again. If it still fails, a git process
+may have crashed in this repository earlier:
+remove the file manually to continue.
+error: unable to delete old refs/heads/main
+fatal: branch rename failed
+error: remote origin already exists.
+Enumerating objects: 126, done.
+Counting objects: 100% (126/126), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (106/106), done.
+Writing objects: 100% (126/126), 551.01 KiB | 25.05 MiB/s, done.
+Total 126 (delta 52), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (52/52), done.
+remote: fatal: did not receive expected object efd4c6703f550977631bc6f48be701a55ec63ef2
+error: remote unpack failed: index-pack failed
+To https://github.com/casey-marsh/aml-ai-chat.git
+ ! [remote rejected] main -> main (failed)
+error: failed to push some refs to 'https://github.com/casey-marsh/aml-ai-chat.git'
+~/workspace$ 

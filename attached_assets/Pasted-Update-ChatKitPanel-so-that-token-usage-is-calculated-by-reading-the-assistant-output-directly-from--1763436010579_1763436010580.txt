@@ -1,0 +1,57 @@
+Update ChatKitPanel so that token usage is calculated by reading the assistant output directly from ChatKit’s DOM. The assistant messages are rendered inside the openai-chatkit shadow root, inside an iframe, and the actual text appears inside multiple <p> tags within the element:
+
+article[data-thread-turn="assistant"] > div[data-thread-item="assistant-message"] p
+
+Implement the following behaviour:
+
+1. When onResponseEnd fires, access the ChatKit DOM by:
+   - Selecting the <openai-chatkit> element
+   - Entering its shadowRoot
+   - Finding the iframe with class .ck-iframe
+   - Accessing iframe.contentDocument
+   - Query all elements matching article[data-thread-turn="assistant"]
+
+2. Only read the most recent assistant article. Inside it, select all <p> tags inside the div with data-thread-item="assistant-message". There can be many paragraphs, so join all of them together using newline characters.
+
+3. Combine the text from all <p> tags, trim whitespace, and count the characters using text.length.
+
+4. Convert characters to tokens using:
+      estimatedTokens = Math.ceil(characters / 3.5)
+
+5. Deduct only the tokens from this last assistant message. Do not recount older messages. Do not double count.
+
+6. Send a POST to /api/track-message (or the existing usage endpoint) with the token count so the backend can update the user’s balance and also send usage to Stripe if needed.
+
+7. Update the frontend token balance display just like the old message count system, but now using the token count returned from the backend.
+
+Use this exact function for extracting the latest assistant message:
+
+function getAssistantOutput() {
+  const host = document.querySelector('openai-chatkit');
+  if (!host || !host.shadowRoot) return null;
+
+  const shadow = host.shadowRoot;
+  const iframe = shadow.querySelector('.ck-iframe');
+  if (!iframe || !iframe.contentDocument) return null;
+
+  const doc = iframe.contentDocument;
+  const articles = doc.querySelectorAll('article[data-thread-turn="assistant"]');
+  if (!articles.length) return null;
+
+  const last = articles[articles.length - 1];
+  const container = last.querySelector('[data-thread-item="assistant-message"]');
+  if (!container) return null;
+
+  const paragraphs = container.querySelectorAll('p');
+  if (!paragraphs.length) return null;
+
+  let text = "";
+  paragraphs.forEach(p => text += p.innerText + "\n");
+  return text.trim();
+}
+
+Call this function inside onResponseEnd. If it returns text, calculate character count, estimate tokens, and then deduct those tokens from the balance.
+
+Do not attempt to scan older messages. Only count the last assistant turn detected.
+
+Keep all other behaviour the same.

@@ -1,0 +1,48 @@
+}
+~/workspace$ # Delete the main branch on GitHub to remove corrupted references
+curl -X DELETE -H "Authorization: token ${GITHUB_TOKEN}" \
+  https://api.github.com/repos/casey-marsh/aml-ai-chat/git/refs/heads/main
+
+# Now push your code (this will create a fresh main branch)
+git push https://${GITHUB_TOKEN}@github.com/casey-marsh/aml-ai-chat.git main --force
+{
+  "message": "Git Repository is empty.",
+  "documentation_url": "https://docs.github.com/rest/git/refs#delete-a-reference",
+  "status": "409"
+}
+Enumerating objects: 134, done.
+Counting objects: 100% (134/134), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (114/114), done.
+Writing objects: 100% (134/134), 554.15 KiB | 24.09 MiB/s, done.
+Total 134 (delta 58), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (58/58), done.
+remote: fatal: did not receive expected object efd4c6703f550977631bc6f48be701a55ec63ef2
+error: remote unpack failed: index-pack failed
+To https://github.com/casey-marsh/aml-ai-chat.git
+ ! [remote rejected] main -> main (failed)
+error: failed to push some refs to 'https://github.com/casey-marsh/aml-ai-chat.git'
+~/workspace$ # Push to a new branch name
+git push https://${GITHUB_TOKEN}@github.com/casey-marsh/aml-ai-chat.git main:fresh-main --force
+
+# Then rename it to main on GitHub
+curl -X PATCH -H "Authorization: token ${GITHUB_TOKEN}" \
+  -d '{"new_name":"main"}' \
+  https://api.github.com/repos/casey-marsh/aml-ai-chat/branches/fresh-main/rename
+Enumerating objects: 134, done.
+Counting objects: 100% (134/134), done.
+Delta compression using up to 8 threads
+Compressing objects: 100% (114/114), done.
+Writing objects: 100% (134/134), 554.15 KiB | 24.09 MiB/s, done.
+Total 134 (delta 58), reused 0 (delta 0), pack-reused 0 (from 0)
+remote: Resolving deltas: 100% (58/58), done.
+remote: fatal: did not receive expected object efd4c6703f550977631bc6f48be701a55ec63ef2
+error: remote unpack failed: index-pack failed
+To https://github.com/casey-marsh/aml-ai-chat.git
+ ! [remote rejected] main -> fresh-main (failed)
+error: failed to push some refs to 'https://github.com/casey-marsh/aml-ai-chat.git'
+{
+  "message": "Not Found",
+  "documentation_url": "https://docs.github.com/rest",
+  "status": "404"
+}~/workspace$ 

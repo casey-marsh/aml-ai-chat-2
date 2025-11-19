@@ -1,0 +1,45 @@
+Generated migrations to apply to production database
+
+Migrations are generated based on changes made by the agent in your app, learn more.
+CREATE TABLE "usage_logs" (
+	"id" text PRIMARY KEY NOT NULL,
+	"wix_member_id" text NOT NULL,
+	"timestamp" timestamp DEFAULT CURRENT_TIMESTAMP NOT NULL,
+	"type" text NOT NULL,
+	"month" text NOT NULL
+);
+ALTER TABLE "users" DROP CONSTRAINT "users_email_unique";
+ALTER TABLE "users" ALTER COLUMN "email" SET DATA TYPE text;
+ALTER TABLE "users" ALTER COLUMN "stripe_customer_id" SET DATA TYPE text;
+ALTER TABLE "users" ALTER COLUMN "stripe_subscription_id" SET DATA TYPE text;
+ALTER TABLE "users" ALTER COLUMN "created_at" SET DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "users" ALTER COLUMN "created_at" SET NOT NULL;
+ALTER TABLE "users" ALTER COLUMN "updated_at" SET DEFAULT CURRENT_TIMESTAMP;
+ALTER TABLE "users" ALTER COLUMN "updated_at" SET NOT NULL;
+ALTER TABLE "users" ADD COLUMN "wix_member_id" text PRIMARY KEY NOT NULL;
+ALTER TABLE "users" ADD COLUMN "name" text;
+ALTER TABLE "users" ADD COLUMN "included_remaining" integer DEFAULT 100 NOT NULL;
+ALTER TABLE "users" ADD COLUMN "included_used_this_month" integer DEFAULT 0 NOT NULL;
+ALTER TABLE "users" ADD COLUMN "extra_used_this_month" integer DEFAULT 0 NOT NULL;
+ALTER TABLE "users" ADD COLUMN "month_start" text NOT NULL;
+ALTER TABLE "usage_logs" ADD CONSTRAINT "usage_logs_wix_member_id_fkey" FOREIGN KEY ("wix_member_id") REFERENCES "public"."users"("wix_member_id") ON DELETE no action ON UPDATE no action;
+ALTER TABLE "users" DROP COLUMN "id";
+ALTER TABLE "users" DROP COLUMN "first_name";
+ALTER TABLE "users" DROP COLUMN "last_name";
+ALTER TABLE "users" DROP COLUMN "profile_image_url";
+ALTER TABLE "users" DROP COLUMN "subscription_status";
+ALTER TABLE "users" DROP COLUMN "subscription_ends_at";
+You may notice a temporary downtime of your deployment. What's happening?
+
+Migrations failed validation, please review
+
+Your database schema changes conflict with existing production data and could not be applied, learn more. To resolve this, you can:
+
+Copy your development database schema & data to production.
+
+Cancel deployment and retry once your schema conflicts are resolved.
+
+Cancel deployment
+Failed to run database migration statement
+ALTER TABLE "users" ADD COLUMN "wix_member_id" text PRIMARY KEY NOT NULL;
+multiple primary keys for table "users" are not allowed

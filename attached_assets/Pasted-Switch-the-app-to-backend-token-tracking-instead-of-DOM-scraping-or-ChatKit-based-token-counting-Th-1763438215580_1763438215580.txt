@@ -1,0 +1,30 @@
+Switch the app to backend token tracking instead of DOM scraping or ChatKit-based token counting. The ChatKit interface should continue working exactly the same visually, but all OpenAI calls and token usage tracking must be handled by the backend so we get real token usage from OpenAI’s API. ChatKit is only the UI and should no longer be responsible for counting or estimating tokens.
+
+Implement the following changes:
+
+1. Create a new backend route at /api/chat. This route receives the user’s message from the frontend. The route must:
+   - read the user’s message
+   - rebuild the message history if needed
+   - call OpenAI using our OPENAI_API_KEY
+   - get the full completion response including the usage block
+   - extract completion.usage.output_tokens
+   - save the token usage for this message in the database
+   - deduct output_tokens from the user’s monthly token quota
+   - if the user is over their monthly quota, send a usage record to Stripe using the STRIPE_METERED_PRICE_ID
+   - return only the assistant’s text back to the frontend
+
+2. Update ChatKitPanel so that ChatKit no longer calls OpenAI internally. Instead, when the user submits a message, send the message text to /api/chat. When the backend responds, display the returned assistant message in ChatKit as if it came directly from OpenAI. The UI must behave exactly the same as before.
+
+3. Stop all DOM scraping, iframe parsing, shadow-root polling, and paragraph extraction logic. Remove all client-side token counting attempts. The frontend should never try to read article tags or <p> tags again. The backend is now the only place where token usage is calculated.
+
+4. Update creditManager and any usage logic so that usage numbers come from the backend API response, not from the frontend. The backend should return updated token balances so the frontend UI can display remaining tokens.
+
+5. Apply the plan quotas:
+   - $40 plan: 50,000 output tokens per month
+   - $100 plan: 120,000 output tokens per month
+
+6. Keep displaying the same UI, same modals, same behavior. Only change the logic under the hood so the OpenAI call and usage tracking runs through our backend instead of ChatKit’s internal OpenAI calls.
+
+7. Ensure free-tier users are locked when they run out of tokens and paid users get exactly one overage warning and never get locked out. All of this should be based on the backend’s real token counts.
+
+After this change, all token usage must come from the backend, using the OpenAI API response, and Stripe metering must reflect real usage. The ChatKit UI must appear exactly the same to the user.

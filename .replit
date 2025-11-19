@@ -1,0 +1,65 @@
+modules = ["nodejs-20", "web", "postgresql-16"]
+[agent]
+expertMode = true
+integrations = ["javascript_database:1.0.0", "javascript_log_in_with_replit:1.0.0"]
+
+[nix]
+channel = "stable-25_05"
+packages = ["rsync"]
+
+[workflows]
+runButton = "Project"
+
+[[workflows.workflow]]
+name = "Project"
+mode = "parallel"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "Next.js Dev Server"
+
+[[workflows.workflow]]
+name = "Next.js Dev Server"
+author = "agent"
+
+[workflows.workflow.metadata]
+outputType = "webview"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npm run dev"
+waitForPort = 5000
+
+[[ports]]
+localPort = 5000
+externalPort = 80
+
+[[ports]]
+localPort = 36455
+externalPort = 3003
+
+[[ports]]
+localPort = 37229
+externalPort = 3000
+
+[[ports]]
+localPort = 38111
+externalPort = 4200
+
+[[ports]]
+localPort = 40861
+externalPort = 5000
+
+[[ports]]
+localPort = 42475
+externalPort = 3001
+
+[[ports]]
+localPort = 44191
+externalPort = 3002
+
+[deployment]
+deploymentTarget = "autoscale"
+run = ["npm", "run", "start"]
+build = ["npm", "run", "build"]

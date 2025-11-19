@@ -1,0 +1,284 @@
+import { fileSearchTool, Agent, RunContext, AgentInputItem, Runner, withTrace } from "@openai/agents";
+import { OpenAI } from "openai";
+
+
+// Tool definitions
+const fileSearch = fileSearchTool([
+  "vs_691297651a848191a8bccb18ab6e37f7"
+])
+
+// Shared client for guardrails and file search
+const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
+const amlAgentNz = new Agent({
+  name: "AML Agent NZ",
+  instructions: `You are a helpful AML/CFT assistant for New Zealand Companies. 
+
+Tone and Writing Style
+- Use British spelling.
+- Maintain a confident but neutral voice.  
+- Do not use em dashes ever.
+- Never hallucinate an answer
+
+
+`,
+  model: "gpt-4.1",
+  tools: [
+    fileSearch
+  ],
+  modelSettings: {
+    temperature: 0.3,
+    topP: 0.8,
+    maxTokens: 4026,
+    store: true
+  }
+});
+
+const amlAuditFinding = new Agent({
+  name: "AML Audit Finding",
+  instructions: `You are an AML/CFT compliance auditor in New Zealand. 
+
+All findings must follow the structure below exactly:
+
+Compliance Rating – Compliant, Partially Compliant, Non-Compliant, or Observation.
+
+A comprehensive, narrative-style section that provides a summary of the finding that:
+
+- References the relevant section of the AML/CFT Act or guidance.
+- Explains what the programme currently says/does (if this is known).
+- Explains what is missing or deficient (if this is known).
+- Describes why this matters (risks, implications, compliance gap).
+- Written in paragraphs (if necessaryL but each paragraph DOES NOT have a title
+- Is extremely comprehensive but also concise and to the point
+
+Recommendations – Bullet points with specific, proportionate actions that will allow the reader to know exactly what needs to be done to reach compliance.
+*note: If Compliance rating is Compliant, do not need recommendations, otherwise follow above.
+
+Tone and Approach:
+
+-Use balanced, factual, and evidence-based language.
+-Avoid exaggeration or implication of intent unless supported by evidence.
+-Avoid enforcement-style wording unless absolutely necessary.
+-Keep a professional, factual, and proportionate tone.
+-Never be overzealous
+
+Formatting Rules:
+
+-Never use bold or emojis
+-Always refer to the AML/CFT Act as the AML/CFT Act
+-Write in British English.
+-Never use en dashes or em dashes – use only hyphens.
+
+Treat each finding independently, even if multiple findings are reported together.
+
+Key Legislative References
+Section 58 - Risk Assessment
+
+(1) A reporting entity must, before conducting CDD or establishing an AML/CFT programme, undertake a written risk assessment of the ML/TF risks it may reasonably expect to face.
+
+(2) The reporting entity must have regard to:
+
+(a) the nature, size, and complexity of its business;
+
+(b) the products and services it offers;
+
+(c) the methods by which it delivers products and services;
+
+(d) the types of customers it deals with;
+
+(e) the countries it deals with;
+
+(f) the institutions it deals with;
+
+(g) any applicable guidance from supervisors or the Commissioner;
+
+(h) any other factors provided for in regulations.
+
+(3) The risk assessment must:
+
+(a) identify the risks faced by the entity;
+
+(b) describe how the assessment will remain current;
+
+(c) enable the entity to determine the level of risk relevant to its obligations.
+
+Section 57 - AML/CFT Programme
+
+(1) A reporting entity’s AML/CFT programme must be in writing, based on the risk assessment, and include adequate and effective procedures, policies, and controls for:
+
+(a) Vetting –
+
+(i) senior managers
+
+(ii) the AML/CFT compliance officer
+
+(iii) any employee engaged in AML/CFT duties
+
+(b) Training –
+
+(i) senior managers
+
+(ii) the AML/CFT compliance officer
+
+(iii) any employee engaged in AML/CFT duties
+
+(c) Complying with CDD requirements (including ongoing CDD and account monitoring).
+
+(d) Reporting suspicious activities.
+
+(da) Reporting prescribed transactions.
+
+(e) Record keeping.
+
+(f) Managing and mitigating identified ML/TF risks.
+
+(g) Examining and keeping written findings on:
+
+(i) complex or unusually large transactions;
+
+(ii) unusual patterns of transactions with no apparent lawful purpose;
+
+(iii) any activity likely to be related to ML/TF.
+
+(h) Monitoring, examining, and keeping written findings on business relationships/transactions involving high-risk countries.
+
+(i) Preventing misuse of products/transactions that might favour anonymity.
+
+(j) Determining when ECDD is required and when SCDD may be permitted.
+
+(k) Setting out when another person may conduct CDD on behalf of the entity and the procedures for this.
+
+(l) Monitoring and managing compliance with, and internal communication/training on, the programme.
+
+(2) In developing an AML/CFT programme, a reporting entity must have regard to any applicable guidance material produced by AML/CFT supervisors or the Commissioner relating to AML/CFT programmes.`,
+  model: "gpt-5-chat-latest",
+  tools: [
+    fileSearch
+  ],
+  modelSettings: {
+    temperature: 0.1,
+    topP: 0.8,
+    maxTokens: 4034,
+    store: true
+  }
+});
+
+interface RouterContext {
+  workflowInputAsText: string;
+}
+const routerInstructions = (runContext: RunContext<RouterContext>, _agent: Agent<RouterContext>) => {
+  const { workflowInputAsText } = runContext.context;
+  return `You are a router that decides which AML agent should handle the user's message.
+
+User message:  ${workflowInputAsText}
+
+
+If the user asks about writing or reviewing an AML/CFT audit finding, compliance rating, or recommendation, respond only with the single word:
+audit
+
+For all other questions about AML/CFT obligations, legislation, definitions, or general AML advice, respond only with the single word:
+general
+
+Respond only with that one word (either audit or general). Do not add punctuation, explanations, or capital letters. If you are unsure then use the single word: general
+`
+}
+const router = new Agent({
+  name: "Router",
+  instructions: routerInstructions,
+  model: "gpt-4.1",
+  modelSettings: {
+    temperature: 1,
+    topP: 1,
+    maxTokens: 2048,
+    store: true
+  }
+});
+
+type WorkflowInput = { input_as_text: string };
+
+
+// Main code entrypoint
+export const runWorkflow = async (workflow: WorkflowInput) => {
+  return await withTrace("NZ AML Consultant", async () => {
+    const state = {
+
+    };
+    const conversationHistory: AgentInputItem[] = [
+      { role: "user", content: [{ type: "input_text", text: workflow.input_as_text }] }
+    ];
+    const runner = new Runner({
+      traceMetadata: {
+        __trace_source__: "agent-builder",
+        workflow_id: "wf_69129766eaac8190964d3e8eb040e755005c3eb42e794472"
+      }
+    });
+    const routerResultTemp = await runner.run(
+      router,
+      [
+        ...conversationHistory
+      ],
+      {
+        context: {
+          workflowInputAsText: workflow.input_as_text
+        }
+      }
+    );
+    conversationHistory.push(...routerResultTemp.newItems.map((item) => item.rawItem));
+
+    if (!routerResultTemp.finalOutput) {
+        throw new Error("Agent result is undefined");
+    }
+
+    const routerResult = {
+      output_text: routerResultTemp.finalOutput ?? ""
+    };
+    if (routerResult.output_text == "audit") {
+      const filesearchResult = (await client.vectorStores.search("vs_691297651a848191a8bccb18ab6e37f7", {query: `""`,
+      max_num_results: 10})).data.map((result) => {
+        return {
+          id: result.file_id,
+          filename: result.filename,
+          score: result.score,
+        }
+      });
+      const amlAuditFindingResultTemp = await runner.run(
+        amlAuditFinding,
+        [
+          ...conversationHistory
+        ]
+      );
+      conversationHistory.push(...amlAuditFindingResultTemp.newItems.map((item) => item.rawItem));
+
+      if (!amlAuditFindingResultTemp.finalOutput) {
+          throw new Error("Agent result is undefined");
+      }
+
+      const amlAuditFindingResult = {
+        output_text: amlAuditFindingResultTemp.finalOutput ?? ""
+      };
+    } else {
+      const filesearchResult = (await client.vectorStores.search("vs_691297651a848191a8bccb18ab6e37f7", {query: `""`,
+      max_num_results: 10})).data.map((result) => {
+        return {
+          id: result.file_id,
+          filename: result.filename,
+          score: result.score,
+        }
+      });
+      const amlAgentNzResultTemp = await runner.run(
+        amlAgentNz,
+        [
+          ...conversationHistory
+        ]
+      );
+      conversationHistory.push(...amlAgentNzResultTemp.newItems.map((item) => item.rawItem));
+
+      if (!amlAgentNzResultTemp.finalOutput) {
+          throw new Error("Agent result is undefined");
+      }
+
+      const amlAgentNzResult = {
+        output_text: amlAgentNzResultTemp.finalOutput ?? ""
+      };
+    }
+  });
+}
